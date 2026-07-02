@@ -551,6 +551,9 @@ So the robot keeps its left-right position, but flips upside down.
     if "instruction_q" not in st.session_state:
         st.session_state.instruction_q = 0
 
+    if "instruction_correct" not in st.session_state:
+        st.session_state.instruction_correct = False
+
     q = instruction_questions[st.session_state.instruction_q]
 
     st.markdown("What dance move will this instruction card make?")
@@ -559,6 +562,7 @@ So the robot keeps its left-right position, but flips upside down.
     answer = st.radio(
         "Choose one:",
         [
+            "No Change",
             "Stretch Sideways",
             "Stretch Upward",
             "Flip Left-Right",
@@ -570,18 +574,23 @@ So the robot keeps its left-right position, but flips upside down.
 
     if st.button("Check", use_container_width=True):
         if answer == q["correct"]:
-            st.success("Exactly!")
-            st.markdown(q["explanation"])
-
-            if st.session_state.instruction_q < len(instruction_questions) - 1:
-                if st.button("Next question", use_container_width=True):
-                    st.session_state.instruction_q += 1
-                    st.rerun()
-            else:
-                st.button("Next", on_click=next_step, use_container_width=True)
+            st.session_state.instruction_correct = True
         else:
             st.warning("Look carefully at which coordinate is changing.")
 
+    if st.session_state.instruction_correct:
+        st.success("Exactly!")
+        st.markdown(q["explanation"])
+
+        if st.session_state.instruction_q < len(instruction_questions) - 1:
+            if st.button("Next question", use_container_width=True):
+                st.session_state.instruction_q += 1
+                st.session_state.instruction_correct = False
+                st.rerun()
+        else:
+            if st.button("Next", use_container_width=True):
+                st.session_state.instruction_correct = False
+                next_step()
 
 elif step == 8:
     st.markdown("## 🎨 Now YOU build the instruction card!")
@@ -628,6 +637,9 @@ So the robot keeps its left-right position, but flips upside down.
     if "build_q" not in st.session_state:
         st.session_state.build_q = 0
 
+    if "build_correct" not in st.session_state:
+        st.session_state.build_correct = False
+
     q = build_questions[st.session_state.build_q]
 
     st.markdown(q["question"])
@@ -645,47 +657,59 @@ So the robot keeps its left-right position, but flips upside down.
     with col1:
         st.markdown("### Option A")
         st.latex(choices["A"])
-        if st.button("Choose A", use_container_width=True):
+        if st.button("Choose A", use_container_width=True, key=f"build_A_{st.session_state.build_q}"):
             st.session_state.matrix_choice = "A"
+            st.session_state.build_correct = False
 
         st.markdown("### Option C")
         st.latex(choices["C"])
-        if st.button("Choose C", use_container_width=True):
+        if st.button("Choose C", use_container_width=True, key=f"build_C_{st.session_state.build_q}"):
             st.session_state.matrix_choice = "C"
+            st.session_state.build_correct = False
 
         st.markdown("### Option E")
         st.latex(choices["E"])
-        if st.button("Choose E", use_container_width=True):
+        if st.button("Choose E", use_container_width=True, key=f"build_E_{st.session_state.build_q}"):
             st.session_state.matrix_choice = "E"
+            st.session_state.build_correct = False
 
     with col2:
         st.markdown("### Option B")
         st.latex(choices["B"])
-        if st.button("Choose B", use_container_width=True):
+        if st.button("Choose B", use_container_width=True, key=f"build_B_{st.session_state.build_q}"):
             st.session_state.matrix_choice = "B"
+            st.session_state.build_correct = False
 
         st.markdown("### Option D")
         st.latex(choices["D"])
-        if st.button("Choose D", use_container_width=True):
+        if st.button("Choose D", use_container_width=True, key=f"build_D_{st.session_state.build_q}"):
             st.session_state.matrix_choice = "D"
+            st.session_state.build_correct = False
 
-    if "matrix_choice" in st.session_state:
+    if "matrix_choice" in st.session_state and st.session_state.matrix_choice is not None:
         st.caption(f"You chose Option {st.session_state.matrix_choice}")
 
-        if st.button("Check", use_container_width=True):
+        if st.button("Check", use_container_width=True, key=f"check_build_{st.session_state.build_q}"):
             if st.session_state.matrix_choice == q["correct"]:
-                st.success("Perfect!")
-                st.markdown(q["explanation"])
-
-                if st.session_state.build_q < len(build_questions) - 1:
-                    if st.button("Next question", use_container_width=True):
-                        st.session_state.build_q += 1
-                        st.session_state.matrix_choice = None
-                        st.rerun()
-                else:
-                    st.button("Next", on_click=next_step, use_container_width=True)
+                st.session_state.build_correct = True
             else:
                 st.warning("Think about which coordinate should change, and whether it should stretch or flip.")
+
+    if st.session_state.build_correct:
+        st.success("Perfect!")
+        st.markdown(q["explanation"])
+
+        if st.session_state.build_q < len(build_questions) - 1:
+            if st.button("Next question", use_container_width=True, key=f"next_build_{st.session_state.build_q}"):
+                st.session_state.build_q += 1
+                st.session_state.matrix_choice = None
+                st.session_state.build_correct = False
+                st.rerun()
+        else:
+            if st.button("Next", use_container_width=True, key="finish_build"):
+                st.session_state.matrix_choice = None
+                st.session_state.build_correct = False
+                next_step()
 
 elif step == 9:
     st.markdown("## Wow — you just discovered matrix multiplication.")
